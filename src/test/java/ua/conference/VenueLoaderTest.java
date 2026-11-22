@@ -1,5 +1,8 @@
 package ua.conference;
 
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import ua.conference.exception.InvalidDataException;
@@ -11,6 +14,7 @@ import ua.conference.util.ConferenceUtils;
 import ua.conference.util.VenueLoader;
 
 import java.time.LocalDate;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -49,7 +53,7 @@ class VenueLoaderTest {
     @Test
     @DisplayName("Should throw InvalidDataException with cause when columns are missing")
     void testMissingColumnsInCsvLine() {
-        String line = "HALL-MISSING, Only Name"; // Missing capacity column -> ArrayIndexOutOfBoundsException
+        String line = "HALL-MISSING, Only Name";
         InvalidDataException exception = assertThrows(InvalidDataException.class, () ->
                 VenueLoader.parseVenueLine(line, 5)
         );
@@ -58,14 +62,17 @@ class VenueLoaderTest {
     }
 
     @Test
-    @DisplayName("Should throw InvalidDataException when domain validation fails (negative capacity)")
-    void testNegativeCapacityInCsvLine() {
+    @DisplayName("Should detect negative capacity via Jakarta Validator after CSV parsing")
+    void testNegativeCapacityInCsvLine() throws InvalidDataException {
         String line = "HALL-C, Science Room, -50";
-        InvalidDataException exception = assertThrows(InvalidDataException.class, () ->
-                VenueLoader.parseVenueLine(line, 4)
-        );
-        assertTrue(exception.getMessage().contains("Line 4"));
-        assertNotNull(exception.getCause());
+        Venue venue = VenueLoader.parseVenueLine(line, 4);
+
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            Validator validator = factory.getValidator();
+            Set<ConstraintViolation<Venue>> violations = validator.validate(venue);
+            assertFalse(violations.isEmpty(), "Validator should reject negative capacity");
+            assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals("capacity")));
+        }
     }
 
     @Test
