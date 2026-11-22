@@ -11,6 +11,7 @@ java {
 
 application {
     mainClass = 'ua.conference.Main'
+    applicationDefaultJvmArgs = ['-Dfile.encoding=UTF-8']
 }
 
 repositories {
@@ -21,20 +22,28 @@ dependencies {
     implementation 'org.slf4j:slf4j-api:2.0.9'
     runtimeOnly 'ch.qos.logback:logback-classic:1.4.11'
 
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.12'
+    implementation 'com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.18.12'
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.18.12'
+
+    implementation 'jakarta.validation:jakarta.validation-api:3.0.2'
+    implementation 'org.hibernate.validator:hibernate-validator:8.0.1.Final'
+    implementation 'org.glassfish.expressly:expressly:5.0.0'
+
     testImplementation platform('org.junit:junit-bom:5.10.0')
     testImplementation 'org.junit.jupiter:junit-jupiter'
-
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
-
 tasks.withType(JavaExec).configureEach {
-    defaultCharacterEncoding = 'UTF-8'
+    systemProperty 'file.encoding', 'UTF-8'
+    jvmArgs '-Dfile.encoding=UTF-8', '-Dsun.stdout.encoding=UTF-8', '-Dsun.stderr.encoding=UTF-8'
 }
 
 test {
     useJUnitPlatform()
+    systemProperty 'file.encoding', 'UTF-8'
 }

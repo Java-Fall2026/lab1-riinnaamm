@@ -1,0 +1,149 @@
+- eventCode: "EV-201"
+  title: "Java Enterprise Summit 2026"
+  venue:
+    venueCode: "V-101"
+    name: "Grand Convention Hall"
+    capacity: 1200
+  category: "TECH"
+  startDate: "2026-12-01"
+  endDate: "2026-12-03"
+
+- eventCode: "EV-202"
+  title: "AI & Machine Learning Forum"
+  venue:
+    venueCode: "V-102"
+    name: "Kyiv Tech Arena"
+    capacity: 850
+  category: "SCIENCE"
+  startDate: "2026-12-05"
+  endDate: "2026-12-07"
+
+- eventCode: "EV-203"
+  title: "Global Business Strategy"
+  venue:
+    venueCode: "V-103"
+    name: "Innovation Hub Alpha"
+    capacity: 300
+  category: "BUSINESS"
+  startDate: "2026-12-10"
+  endDate: "2026-12-12"
+
+- eventCode: "EV-204"
+  title: "Cloud Architecture Days"
+  venue:
+    venueCode: "V-104"
+    name: "Blue Sky Auditorium"
+    capacity: 450
+  category: "TECH"
+  startDate: "2026-12-15"
+  endDate: "2026-12-16"
+
+- eventCode: "EV-205"
+  title: "Startup Pitch Night"
+  venue:
+    venueCode: "V-105"
+    name: "Startup Loft Space"
+    capacity: 120
+  category: "BUSINESS"
+  startDate: "2026-12-20"
+  endDate: "2026-12-20"
+
+- eventCode: "EV-206"
+  title: "Cybersecurity Defense Conf"
+  venue:
+    venueCode: "V-106"
+    name: "West Wing Conference Room"
+    capacity: 200
+  category: "TECH"
+  startDate: "2027-01-12"
+  endDate: "2027-01-14"
+
+- eventCode: "EV-207"
+  title: "Quantum Computing Symposium"
+  venue:
+    venueCode: "V-108"
+    name: "Science Center Stage"
+    capacity: 600
+  category: "SCIENCE"
+  startDate: "2027-01-20"
+  endDate: "2027-01-22"
+
+- eventCode: "EV-208"
+  title: "Digital Marketing Expo"
+  venue:
+    venueCode: "V-109"
+    name: "Digital Expo Pavilion"
+    capacity: 2500
+  category: "BUSINESS"
+  startDate: "2027-02-01"
+  endDate: "2027-02-03"
+
+- eventCode: "EV-209"
+  title: "Open Source Contributors Meet"
+  venue:
+    venueCode: "V-110"
+    name: "Academic Lecture Hall"
+    capacity: 180
+  category: "TECH"
+  startDate: "2027-02-10"
+  endDate: "2027-02-11"
+
+- eventCode: "EV-210"
+  title: "Biotech Innovations 2027"
+  venue:
+    venueCode: "V-108"
+    name: "Science Center Stage"
+    capacity: 600
+  category: "SCIENCE"
+  startDate: "2027-02-18"
+  endDate: "2027-02-20"
+
+- eventCode: "EV-211"
+  title: "FinTech Leadership Summit"
+  venue:
+    venueCode: "V-107"
+    name: "Central Business Lounge"
+    capacity: 90
+  category: "BUSINESS"
+  startDate: "2027-03-01"
+  endDate: "2027-03-02"
+
+- eventCode: "EV-212"
+  title: ""
+  venue:
+    venueCode: "V-101"
+    name: "Grand Convention Hall"
+    capacity: 1200
+  category: "TECH"
+  startDate: "2027-03-10"
+  endDate: "2027-03-11"
+
+- eventCode: "EV-213"
+  title: "Past Date Invalid Event"
+  venue:
+    venueCode: "V-102"
+    name: "Kyiv Tech Arena"
+    capacity: 850
+  category: "TECH"
+  startDate: "2020-05-10"
+  endDate: "2020-05-12"
+
+- eventCode: "EV-214"
+  title: "End Before Start Invalid Event"
+  venue:
+    venueCode: "V-103"
+    name: "Innovation Hub Alpha"
+    capacity: 300
+  category: "SCIENCE"
+  startDate: "2027-04-15"
+  endDate: "2027-04-10"
+
+- eventCode: "EV-201"
+  title: "Duplicate Java Summit"
+  venue:
+    venueCode: "V-101"
+    name: "Grand Convention Hall"
+    capacity: 1200
+  category: "TECH"
+  startDate: "2026-12-01"
+  endDate: "2026-12-03"
