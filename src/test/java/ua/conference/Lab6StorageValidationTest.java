@@ -8,7 +8,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import ua.conference.config.AppConfig;
 import ua.conference.model.Event;
 import ua.conference.model.EventCategory;
@@ -24,6 +25,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -100,21 +102,68 @@ class Lab6StorageValidationTest {
         assertThrows(IllegalArgumentException.class, () -> storage.save(txtFile, List.of()));
     }
 
-    @ParameterizedTest(name = "Invalid field ''{3}'' with code=''{0}'', name=''{1}'', cap={2}")
-    @CsvSource({
-            "'', Valid Name, 100, venueCode",
-            "bad_code, Valid Name, 100, venueCode",
-            "V-01, AB, 100, name",
-            "V-01, Valid Name, -5, capacity",
-            "V-01, Valid Name, 99999, capacity"
-    })
-    @DisplayName("5. Standard validation annotations catch invalid Venue field values")
-    void testStandardVenueAnnotations(String code, String name, int capacity, String expectedField) {
-        Venue invalidVenue = Venue.of(code, name, capacity);
+    @ParameterizedTest(name = "[{index}] {0} -> expected field ''{1}''")
+    @MethodSource("provideInvalidVenues")
+    @DisplayName("5a. Parameterized validation of Venue annotations (@NotBlank, @Pattern, @Size, @Positive, @Max)")
+    void testStandardVenueAnnotations(String description, String expectedField, Venue invalidVenue) {
         Set<ConstraintViolation<Venue>> violations = validator.validate(invalidVenue);
 
-        assertFalse(violations.isEmpty());
+        assertFalse(violations.isEmpty(), "Expected violation for: " + description);
         assertTrue(violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals(expectedField)));
+    }
+
+    static Stream<Arguments> provideInvalidVenues() {
+        return Stream.of(
+                Arguments.of("Null venueCode (@NotBlank)", "venueCode", Venue.of(null, "Valid Name", 100)),
+                Arguments.of("Blank venueCode (@NotBlank)", "venueCode", Venue.of("   ", "Valid Name", 100)),
+                Arguments.of("Invalid venueCode pattern (@Pattern)", "venueCode", Venue.of("bad_code", "Valid Name", 100)),
+                Arguments.of("Null name (@NotBlank)", "name", Venue.of("V-01", null, 100)),
+                Arguments.of("Short name (@Size)", "name", Venue.of("V-01", "AB", 100)),
+                Arguments.of("Negative capacity (@Positive)", "capacity", Venue.of("V-01", "Valid Name", -5)),
+                Arguments.of("Too large capacity (@Max)", "capacity", Venue.of("V-01", "Valid Name", 99999))
+        );
+    }
+
+    @ParameterizedTest(name = "[{index}] {0} -> expected path ''{1}''")
+    @MethodSource("provideInvalidEvents")
+    @DisplayName("5b. Parameterized validation of Event annotations (@NotBlank, @Pattern, @Size, @NotNull, @FutureOrPresent, @ValidDateRange)")
+    void testEventAnnotations(String description, String expectedPath, Event invalidEvent) {
+        Set<ConstraintViolation<Event>> violations = validator.validate(invalidEvent);
+
+        assertFalse(violations.isEmpty(), "Expected violation for: " + description);
+        assertTrue(
+                violations.stream().anyMatch(v -> v.getPropertyPath().toString().equals(expectedPath)),
+                () -> "Expected violation on path '" + expectedPath + "', but got: " + violations
+        );
+    }
+
+    static Stream<Arguments> provideInvalidEvents() {
+        Venue validVenue = Venue.of("V-01", "Valid Hall", 200);
+        LocalDate tomorrow = LocalDate.now().plusDays(1);
+        LocalDate nextWeek = LocalDate.now().plusDays(7);
+
+        return Stream.of(
+                Arguments.of("Null eventCode (@NotBlank)", "eventCode",
+                        new Event(null, "Valid Event", validVenue, EventCategory.TECH, tomorrow, nextWeek)),
+                Arguments.of("Invalid eventCode (@Pattern)", "eventCode",
+                        new Event("ev_01", "Valid Event", validVenue, EventCategory.TECH, tomorrow, nextWeek)),
+                Arguments.of("Null title (@NotBlank)", "title",
+                        new Event("EV-01", null, validVenue, EventCategory.TECH, tomorrow, nextWeek)),
+                Arguments.of("Short title (@Size)", "title",
+                        new Event("EV-01", "AI", validVenue, EventCategory.TECH, tomorrow, nextWeek)),
+                Arguments.of("Null venue (@NotNull)", "venue",
+                        new Event("EV-01", "Valid Event", null, EventCategory.TECH, tomorrow, nextWeek)),
+                Arguments.of("Null category (@NotNull)", "category",
+                        new Event("EV-01", "Valid Event", validVenue, null, tomorrow, nextWeek)),
+                Arguments.of("Null startDate (@NotNull)", "startDate",
+                        new Event("EV-01", "Valid Event", validVenue, EventCategory.TECH, null, nextWeek)),
+                Arguments.of("Past startDate (@FutureOrPresent)", "startDate",
+                        new Event("EV-01", "Valid Event", validVenue, EventCategory.TECH, LocalDate.now().minusDays(1), nextWeek)),
+                Arguments.of("Null endDate (@NotNull)", "endDate",
+                        new Event("EV-01", "Valid Event", validVenue, EventCategory.TECH, tomorrow, null)),
+                Arguments.of("EndDate before startDate (@ValidDateRange)", "",
+                        new Event("EV-01", "Valid Event", validVenue, EventCategory.TECH, nextWeek, tomorrow))
+        );
     }
 
     @Test
@@ -132,7 +181,7 @@ class Lab6StorageValidationTest {
     }
 
     @Test
-    @DisplayName("7. DataLoader loads only valid items into repository and reports rejected count")
+    @DisplayName("7. DataLoader counts rejected records (1 RejectedRecord per invalid record with all violations)")
     void testDataLoaderRejectsInvalidRecords(@TempDir Path tempDir) throws IOException {
         Path file = tempDir.resolve("mixed_venues.json");
         String json = """
@@ -151,8 +200,9 @@ class Lab6StorageValidationTest {
         assertEquals(3, result.totalRead());
         assertEquals(1, result.addedCount());
         assertEquals(1, repo.size());
-        // Record 2 has 1 violation (venueCode), Record 3 has 2 violations (name + capacity) -> 3 rejected entries
-        assertEquals(3, result.rejected().size());
+        assertEquals(2, result.rejectedCount());
+        assertEquals(2, result.rejected().size());
+        assertEquals(2, result.rejected().get(1).violations().size());
     }
 
     @Test
@@ -173,8 +223,8 @@ class Lab6StorageValidationTest {
 
         assertEquals(2, result.totalRead());
         assertEquals(1, result.addedCount());
-        assertEquals(1, result.rejected().size());
-        assertEquals("identity", result.rejected().get(0).field());
+        assertEquals(1, result.rejectedCount());
+        assertTrue(result.rejected().get(0).violations().get(0).contains("[identity]"));
     }
 
     @Test
@@ -190,11 +240,11 @@ class Lab6StorageValidationTest {
 
         LoadResult brokenRes = loader.loadInto(brokenFile, storage, repo);
         assertEquals(0, brokenRes.addedCount());
-        assertEquals(1, brokenRes.rejected().size());
+        assertEquals(1, brokenRes.rejectedCount());
 
         LoadResult missingRes = loader.loadInto(missingFile, storage, repo);
         assertEquals(0, missingRes.addedCount());
-        assertEquals(1, missingRes.rejected().size());
+        assertEquals(1, missingRes.rejectedCount());
     }
 
     @Test

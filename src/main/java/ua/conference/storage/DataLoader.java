@@ -32,7 +32,7 @@ public class DataLoader {
             items = storage.load(file);
         } catch (IOException | IllegalArgumentException e) {
             log.error("Failed to read data file '{}': {}", file, e.getMessage());
-            rejected.add(new LoadResult.RejectedRecord(0, "FILE", "Cannot read file: " + e.getMessage()));
+            rejected.add(new LoadResult.RejectedRecord(0, List.of("[FILE]: Cannot read file: " + e.getMessage())));
             return new LoadResult(0, 0, List.copyOf(rejected));
         }
 
@@ -42,22 +42,24 @@ public class DataLoader {
             T item = items.get(i);
 
             if (item == null) {
-                rejected.add(new LoadResult.RejectedRecord(recordNumber, "OBJECT", "Record is null"));
+                rejected.add(new LoadResult.RejectedRecord(recordNumber, List.of("[OBJECT]: Record is null")));
                 log.warn("File '{}', record #{}: rejected because object is null", file, recordNumber);
                 continue;
             }
 
             Set<ConstraintViolation<T>> violations = validator.validate(item);
             if (!violations.isEmpty()) {
+                List<String> messages = new ArrayList<>();
                 for (ConstraintViolation<T> v : violations) {
                     String field = v.getPropertyPath().toString();
                     if (field.isBlank()) {
                         field = item.getClass().getSimpleName();
                     }
                     String msg = v.getMessage();
-                    rejected.add(new LoadResult.RejectedRecord(recordNumber, field, msg));
+                    messages.add("[" + field + "]: " + msg);
                     log.warn("File '{}', record #{} rejected -> field '{}': {}", file, recordNumber, field, msg);
                 }
+                rejected.add(new LoadResult.RejectedRecord(recordNumber, List.copyOf(messages)));
                 continue;
             }
 
@@ -65,7 +67,7 @@ public class DataLoader {
                 repository.add(item);
                 addedCount++;
             } catch (DuplicateIdentityException e) {
-                rejected.add(new LoadResult.RejectedRecord(recordNumber, "identity", e.getMessage()));
+                rejected.add(new LoadResult.RejectedRecord(recordNumber, List.of("[identity]: " + e.getMessage())));
                 log.warn("File '{}', record #{} rejected -> duplicate identity: {}", file, recordNumber, e.getMessage());
             }
         }

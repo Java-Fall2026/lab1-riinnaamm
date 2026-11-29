@@ -7,14 +7,14 @@ public record LoadResult(
         int addedCount,
         List<RejectedRecord> rejected
 ) {
-    public record RejectedRecord(
-            int recordNumber,
-            String field,
-            String reason
-    ) {
+    public int rejectedCount() {
+        return rejected.size();
+    }
+
+    public record RejectedRecord(int recordIndex, List<String> violations) {
         @Override
         public String toString() {
-            return "Запис #" + recordNumber + " [" + field + "]: " + reason;
+            return "Запис #" + recordIndex + " -> " + String.join("; ", violations);
         }
     }
 }
