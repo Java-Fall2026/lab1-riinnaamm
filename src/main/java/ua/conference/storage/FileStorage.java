@@ -2,9 +2,6 @@ package ua.conference.storage;
 
 import com.fasterxml.jackson.databind.JavaType;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -21,15 +18,8 @@ public class FileStorage<T> {
             throw new IllegalArgumentException("Entity type cannot be null");
         }
         this.type = type;
-        this.jsonMapper = createMapper(new ObjectMapper());
-        this.yamlMapper = createMapper(new ObjectMapper(new YAMLFactory()));
-    }
-
-    private ObjectMapper createMapper(ObjectMapper mapper) {
-        mapper.registerModule(new JavaTimeModule());
-        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        mapper.enable(SerializationFeature.INDENT_OUTPUT);
-        return mapper;
+        this.jsonMapper = ObjectMapperFactory.createJsonMapper();
+        this.yamlMapper = ObjectMapperFactory.createYamlMapper();
     }
 
     private ObjectMapper mapperFor(Path file) {

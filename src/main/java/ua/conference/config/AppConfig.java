@@ -30,4 +30,13 @@ public class AppConfig {
     public Path getPath(String key) {
         return Path.of(getRequiredProperty(key));
     }
+
+    public int getInt(String key) {
+        String raw = getRequiredProperty(key);
+        try {
+            return Integer.parseInt(raw);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Configuration key '" + key + "' must be a valid integer, got: " + raw, e);
+        }
+    }
 }

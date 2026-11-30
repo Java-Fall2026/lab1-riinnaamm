@@ -5,16 +5,14 @@ import org.slf4j.LoggerFactory;
 import ua.conference.exception.DuplicateIdentityException;
 
 import java.util.*;
-import java.util.Comparator;
-import java.util.Map;
-import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 public class GenericRepository<T> {
     private static final Logger log = LoggerFactory.getLogger(GenericRepository.class);
 
     private final String name;
-    private final Map<String, T> items = new LinkedHashMap<>();
+    private final Map<String, T> items = new ConcurrentHashMap<>();
     private final IdentityExtractor<T> identityExtractor;
 
     public GenericRepository(String name, IdentityExtractor<T> identityExtractor) {
@@ -32,45 +30,46 @@ public class GenericRepository<T> {
         return name;
     }
 
-    public void add(T item) {
+    public String identityOf(T item) {
         if (item == null) {
-            log.error("[{}] Attempted to add null item", name);
             throw new IllegalArgumentException("Item cannot be null");
         }
+        return identityExtractor.identityOf(item);
+    }
 
-        String identity = identityExtractor.identityOf(item);
-        if (identity == null || identity.isBlank()) {
-            log.error("[{}] Extracted identity is null or blank for item: {}", name, item);
-            throw new IllegalArgumentException("Identity cannot be null or blank");
-        }
+    public void add(T item) {
+        String identity = extractValidIdentity(item);
 
-        if (items.containsKey(identity)) {
+        if (items.putIfAbsent(identity, item) != null) {
             log.error("[{}] Duplicate identity detected: '{}'", name, identity);
             throw new DuplicateIdentityException("Item with identity '" + identity + "' already exists in repository '" + name + "'");
         }
 
-        items.put(identity, item);
         log.info("[{}] Successfully added item with identity '{}'", name, identity);
     }
 
     public boolean addIfAbsent(T item) {
-        if (item == null) {
-            throw new IllegalArgumentException("Item cannot be null");
-        }
+        String identity = extractValidIdentity(item);
 
-        String identity = identityExtractor.identityOf(item);
-        if (identity == null || identity.isBlank()) {
-            throw new IllegalArgumentException("Identity cannot be null or blank");
-        }
-
-        if (items.containsKey(identity)) {
+        if (items.putIfAbsent(identity, item) != null) {
             log.warn("[{}] Item with identity '{}' already exists. Skipped.", name, identity);
             return false;
         }
 
-        items.put(identity, item);
         log.info("[{}] Successfully added absent item with identity '{}'", name, identity);
         return true;
+    }
+
+    public boolean replace(T item) {
+        String identity = extractValidIdentity(item);
+
+        if (items.replace(identity, item) != null) {
+            log.info("[{}] Successfully replaced item with identity '{}'", name, identity);
+            return true;
+        }
+
+        log.warn("[{}] Failed to replace: identity '{}' not found", name, identity);
+        return false;
     }
 
     public void addAll(Collection<T> collection) {
@@ -104,7 +103,7 @@ public class GenericRepository<T> {
     }
 
     public List<T> findAll() {
-        return Collections.unmodifiableList(new ArrayList<>(items.values()));
+        return List.copyOf(items.values());
     }
 
     public int size() {
@@ -142,6 +141,19 @@ public class GenericRepository<T> {
     }
 
     public Stream<T> stream() {
-        return items.values().stream();
+        return List.copyOf(items.values()).stream();
+    }
+
+    private String extractValidIdentity(T item) {
+        if (item == null) {
+            log.error("[{}] Attempted to process null item", name);
+            throw new IllegalArgumentException("Item cannot be null");
+        }
+        String identity = identityExtractor.identityOf(item);
+        if (identity == null || identity.isBlank()) {
+            log.error("[{}] Extracted identity is null or blank for item: {}", name, item);
+            throw new IllegalArgumentException("Identity cannot be null or blank");
+        }
+        return identity;
     }
 }

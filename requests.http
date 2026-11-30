@@ -1,0 +1,90 @@
+### 1. GET all venues (200 OK)
+GET http://localhost:8080/api/venues
+Accept: application/json
+
+### 2. GET venues with filtering, sorting and pagination (200 OK)
+GET http://localhost:8080/api/venues?minCapacity=100&sort=capacity&order=DESC&limit=2&offset=0
+Accept: application/json
+
+### 3. GET venues aggregation stats (200 OK)
+GET http://localhost:8080/api/venues/stats
+Accept: application/json
+
+### 4. GET venue by ID (200 OK)
+GET http://localhost:8080/api/venues/V-101
+Accept: application/json
+
+### 5. POST create new venue with Ukrainian text (201 Created + Location)
+POST http://localhost:8080/api/venues
+Content-Type: application/json
+
+{
+  "venueCode": "V-777",
+  "name": "Конференц-Зала Львів",
+  "capacity": 350
+}
+
+### 6. PUT update existing venue (200 OK)
+PUT http://localhost:8080/api/venues/V-777
+Content-Type: application/json
+
+{
+  "venueCode": "V-777",
+  "name": "Оновлена Конференц-Зала Львів",
+  "capacity": 400
+}
+
+### 7. DELETE venue (204 No Content)
+DELETE http://localhost:8080/api/venues/V-777
+
+### 8. GET all events & stats (200 OK)
+GET http://localhost:8080/api/events?sort=startDate&order=ASC
+Accept: application/json
+
+### 9. GET events stats (200 OK)
+GET http://localhost:8080/api/events/stats
+Accept: application/json
+
+### 10. ERROR 400 - Validation failure (multiple violations)
+POST http://localhost:8080/api/venues
+Content-Type: application/json
+
+{
+  "venueCode": "invalid_code",
+  "name": "AB",
+  "capacity": -10
+}
+
+### 11. ERROR 400 - Malformed JSON
+POST http://localhost:8080/api/venues
+Content-Type: application/json
+
+{ "venueCode": "V-888", "name": [broken
+
+### 12. ERROR 400 - Invalid query parameter
+GET http://localhost:8080/api/venues?sort=unknownField&limit=-5
+Accept: application/json
+
+### 13. ERROR 404 - Resource not found
+GET http://localhost:8080/api/venues/NON-EXISTENT
+Accept: application/json
+
+### 14. ERROR 405 - Method Not Allowed
+DELETE http://localhost:8080/api/venues
+Accept: application/json
+
+### 15. ERROR 409 - Conflict (duplicate identity)
+POST http://localhost:8080/api/venues
+Content-Type: application/json
+
+{
+  "venueCode": "V-101",
+  "name": "Duplicate Venue",
+  "capacity": 200
+}
+
+### 16. ERROR 415 - Unsupported Media Type
+POST http://localhost:8080/api/venues
+Content-Type: text/plain
+
+venueCode=V-555

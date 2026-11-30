@@ -10,25 +10,21 @@ import ua.conference.repository.VenueRepository;
 import ua.conference.storage.DataLoader;
 import ua.conference.storage.FileStorage;
 import ua.conference.storage.LoadResult;
+import ua.conference.web.ApiServer;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.List;
 
 public class Main {
     private static final Logger log = LoggerFactory.getLogger(Main.class);
 
-    public static void main(String[] args) {
-        System.out.println(" 1. Читання конфігурації з app.properties ");
+    public static void main(String[] args) throws Exception {
         AppConfig config = new AppConfig("app.properties");
+        int serverPort = config.getInt("server.port");
         Path venuesPath = config.getPath("data.venues.path");
         Path eventsPath = config.getPath("data.events.path");
-        Path brokenPath = config.getPath("data.broken.path");
         Path savedVenuesPath = config.getPath("data.venues.saved.path");
-
-        System.out.println("Шлях до локацій: " + venuesPath);
-        System.out.println("Шлях до подій: " + eventsPath);
-        System.out.println("Шлях до пошкодженого файлу: " + brokenPath);
+        Path savedEventsPath = config.getPath("data.events.saved.path");
 
         VenueRepository venueRepository = new VenueRepository();
         EventRepository eventRepository = new EventRepository();
@@ -37,40 +33,39 @@ public class Main {
         FileStorage<Event> eventStorage = new FileStorage<>(Event.class);
         DataLoader dataLoader = new DataLoader();
 
-        System.out.println("\n 2. Завантаження локацій із валідацією та відбраковкою");
         LoadResult venueResult = dataLoader.loadInto(venuesPath, venueStorage, venueRepository);
         printLoadSummary("VenueRepository", venueResult);
 
-        System.out.println("\n 3. Завантаження подій із валідацією та відбраковкою");
         LoadResult eventResult = dataLoader.loadInto(eventsPath, eventStorage, eventRepository);
         printLoadSummary("EventRepository", eventResult);
 
-        System.out.println("\n 4. Спроба завантажити broken.json ===");
-        LoadResult brokenResult = dataLoader.loadInto(brokenPath, venueStorage, venueRepository);
-        printLoadSummary("BrokenJSON", brokenResult);
+        ApiServer server = new ApiServer(serverPort, venueRepository, eventRepository);
 
-        System.out.println("\n 5. Зміна вмісту репозиторію та збереження у новий файл");
-        venueRepository.add(Venue.of("V-900", "Newly Added VIP Hall", 750));
-        System.out.println("Додано нову локацію V-900. Поточний розмір репозиторію: " + venueRepository.size());
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            System.out.println("\nЗупинка сервера та збереження стану репозиторіїв...");
+            try {
+                server.stop();
+            } catch (Exception e) {
+                log.error("Помилка під час зупинки сервера: {}", e.getMessage());
+            }
+            try {
+                venueStorage.save(savedVenuesPath, venueRepository.findAll());
+                eventStorage.save(savedEventsPath, eventRepository.findAll());
+                System.out.println("Дані збережено у '" + savedVenuesPath + "' та '" + savedEventsPath + "'.");
+            } catch (IOException e) {
+                log.error("Помилка збереження репозиторіїв при завершенні роботи: {}", e.getMessage());
+            }
+        }, "api-shutdown-hook"));
 
-        try {
-            venueStorage.save(savedVenuesPath, venueRepository.findAll());
-            System.out.println("Збережено оновлений список локацій у файл: " + savedVenuesPath);
-
-            System.out.println("\n 6. Повторне завантаження збереженого файлу");
-            List<Venue> reloadedVenues = venueStorage.load(savedVenuesPath);
-            System.out.println("Завантажено записів зі збереженого файлу: " + reloadedVenues.size());
-            System.out.println("Вміст повністю збігається з репозиторієм: " + venueRepository.findAll().equals(reloadedVenues));
-        } catch (IOException e) {
-            log.error("Помилка при збереженні або повторному читанні файлу: {}", e.getMessage());
-        }
+        server.start();
+        System.out.println("REST API сервер запущено: http://localhost:" + server.port());
+        System.out.println("Доступні ендпоінти: /api/venues та /api/events (натисніть Ctrl+C для зупинки)");
     }
 
     private static void printLoadSummary(String label, LoadResult result) {
         System.out.printf("[%s] Прочитано: %d | Додано: %d | Відкинуто: %d%n",
                 label, result.totalRead(), result.addedCount(), result.rejected().size());
         if (!result.rejected().isEmpty()) {
-            System.out.println("Відкинуті записи:");
             for (LoadResult.RejectedRecord rejected : result.rejected()) {
                 System.out.println("  - " + rejected);
             }
