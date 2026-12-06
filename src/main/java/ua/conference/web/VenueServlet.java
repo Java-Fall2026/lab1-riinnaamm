@@ -149,8 +149,10 @@ public class VenueServlet extends HttpServlet {
             result = repository.findAllSorted(comparator);
         } else if (sortOrder != null) {
             result = repository.findAllSortedByIdentity(sortOrder);
+        } else if (sortOrder != null) {
+            result = repository.findAllSortedByIdentity(sortOrder);
         } else {
-            result = repository.findAll();
+            result = repository.findAllSortedByIdentity(SortOrder.ASC);
         }
 
         if (nameFilter != null && !nameFilter.isBlank()) {

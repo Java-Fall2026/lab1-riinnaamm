@@ -88,3 +88,27 @@ POST http://localhost:8080/api/venues
 Content-Type: text/plain
 
 venueCode=V-555
+
+### 17. ERROR 404 - Unknown path
+GET http://localhost:8080/api/unknown
+Accept: application/json
+
+### 18. ERROR 405 - POST on specific item
+POST http://localhost:8080/api/venues/V-101
+Content-Type: application/json
+
+{
+  "venueCode": "V-101",
+  "name": "Test Venue",
+  "capacity": 100
+}
+
+### 19. ERROR 400 - PUT with mismatched identity
+PUT http://localhost:8080/api/venues/V-101
+Content-Type: application/json
+
+{
+  "venueCode": "V-999",
+  "name": "Mismatched ID Venue",
+  "capacity": 200
+}

@@ -152,8 +152,10 @@ public class EventServlet extends HttpServlet {
             result = repository.findAllSorted(comparator);
         } else if (sortOrder != null) {
             result = repository.findAllSortedByIdentity(sortOrder);
+        } else if (sortOrder != null) {
+            result = repository.findAllSortedByIdentity(sortOrder);
         } else {
-            result = repository.findAll();
+            result = repository.findAllSortedByIdentity(SortOrder.ASC);
         }
 
         if (titleFilter != null && !titleFilter.isBlank()) {

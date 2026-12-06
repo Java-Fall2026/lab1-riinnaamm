@@ -56,16 +56,8 @@ public class ErrorHandlingFilter implements Filter {
                     path
             );
             json.write(response, HttpServletResponse.SC_CONFLICT, error);
-        } catch (IllegalArgumentException e) {
-            ApiError error = ApiError.of(
-                    HttpServletResponse.SC_BAD_REQUEST,
-                    "Bad Request",
-                    "Некоректний запит або параметри",
-                    path
-            );
-            json.write(response, HttpServletResponse.SC_BAD_REQUEST, error);
-        } catch (Exception e) {
-            log.error("Unhandled server error while processing {} {}", request.getMethod(), path, e);
+        } catch (Throwable t) {
+            log.error("Unhandled server error while processing {} {}", request.getMethod(), path, t);
             ApiError error = ApiError.of(
                     HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
                     "Internal Server Error",
